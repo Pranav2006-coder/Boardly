@@ -19,7 +19,7 @@ export default function BoardCard({ board, onOpen, onToggleStar, onShare, onDele
   return (
     <div
       onClick={onOpen}
-      className="group bg-white rounded-2xl overflow-hidden border border-[#E8DDD8] hover:border-[#7F1D3F] shadow-xs hover:shadow-[0_12px_32px_rgba(127,29,63,0.12)] transition-all duration-200 cursor-pointer flex flex-col hover:-translate-y-0.5"
+      className="group bg-white rounded-xl overflow-hidden border border-black/25 hover:border-black shadow-[0_8px_22px_rgba(0,0,0,0.10)] hover:shadow-[0_18px_36px_rgba(0,0,0,0.22)] transition-all duration-200 cursor-pointer flex flex-col hover:-translate-y-1"
     >
       {/* Canvas Thumbnail */}
       <div

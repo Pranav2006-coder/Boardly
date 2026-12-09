@@ -26,7 +26,7 @@ export default function Button({
   };
 
   const variantStyles = {
-    primary: 'bg-[#7F1D3F] hover:bg-[#651630] text-white shadow-burgundy-btn border border-transparent focus-visible:ring-2 focus-visible:ring-[#7F1D3F] focus-visible:ring-offset-2',
+    primary: 'bg-black hover:bg-[#1A1A1A] text-white shadow-burgundy-btn border border-black focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2',
     secondary: 'bg-[#FFF8F0] hover:bg-[#FAF6F2] text-[#7F1D3F] border border-[#E8B7C2]/60 hover:border-[#7F1D3F]/40 focus-visible:ring-2 focus-visible:ring-[#7F1D3F]',
     outline: 'bg-white hover:bg-[#FFF8F0] text-[#292323] hover:text-[#7F1D3F] border border-[#E8DDD8] hover:border-[#7F1D3F]/50 shadow-xs focus-visible:ring-2 focus-visible:ring-[#7F1D3F]',
     ghost: 'bg-transparent hover:bg-[#FFF8F0] text-[#786C6C] hover:text-[#292323] focus-visible:ring-2 focus-visible:ring-[#7F1D3F]',

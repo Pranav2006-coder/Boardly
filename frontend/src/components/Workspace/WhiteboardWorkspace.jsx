@@ -599,7 +599,9 @@ function WhiteboardWorkspaceInner({
         <div className="absolute top-20 right-6 z-20 hidden md:flex items-center gap-1 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full shadow-[0_4px_16px_rgba(41,35,35,0.06)] border border-[#E8DDD8]">
           <button
             onClick={handleUndo}
-            className="px-2 py-0.5 text-[#786C6C] hover:text-[#292323] text-xs rounded-full hover:bg-[#FAF6F2] transition-colors flex items-center gap-1"
+            disabled={!canUndo || isViewOnly || canvasLocked}
+            title={!canUndo ? 'Nothing to undo' : 'Undo last action'}
+            className="px-2 py-0.5 text-[#786C6C] hover:text-[#292323] disabled:text-[#B8AEA9] disabled:cursor-not-allowed disabled:hover:bg-transparent text-xs rounded-full hover:bg-[#FAF6F2] transition-colors flex items-center gap-1"
           >
             <span className="material-symbols-outlined text-[14px]">undo</span> Undo
           </button>

@@ -1,15 +1,16 @@
-// Swatch colors adhering strictly to Burgundy & Cream system
-const BURGUNDY_SWATCHES = [
-  { color: '#7F1D3F', name: 'Primary Burgundy' },
-  { color: '#651630', name: 'Deep Wine' },
-  { color: '#A63D57', name: 'Secondary Burgundy' },
-  { color: '#E8B7C2', name: 'Soft Rose' },
-  { color: '#292323', name: 'Deep Charcoal' },
-  { color: '#44383A', name: 'Dark Stone' },
-  { color: '#786C6C', name: 'Medium Stone' },
-  { color: '#A89F9E', name: 'Light Stone' },
-  { color: '#FFF8F0', name: 'Pale Cream' },
-  { color: '#991B1B', name: 'Muted Crimson' },
+const COLOR_SWATCHES = [
+  { color: '#111111', name: 'Black' },
+  { color: '#FFFFFF', name: 'White' },
+  { color: '#EF4444', name: 'Red' },
+  { color: '#F97316', name: 'Orange' },
+  { color: '#EAB308', name: 'Yellow' },
+  { color: '#22C55E', name: 'Green' },
+  { color: '#14B8A6', name: 'Teal' },
+  { color: '#0EA5E9', name: 'Sky Blue' },
+  { color: '#3B82F6', name: 'Blue' },
+  { color: '#8B5CF6', name: 'Violet' },
+  { color: '#EC4899', name: 'Pink' },
+  { color: '#A855F7', name: 'Purple' },
 ];
 
 /**
@@ -25,11 +26,6 @@ export default function ColorPicker({
   onToggleDashed,
   className = '',
 }) {
-  const strokeOptions = [
-    { val: 1.5, title: 'Fine (1.5px)', h: '1.5px' },
-    { val: 3, title: 'Medium (3px)', h: '3px' },
-    { val: 6, title: 'Bold (6px)', h: '5px' },
-  ];
 
   return (
     <div
@@ -42,7 +38,7 @@ export default function ColorPicker({
     >
       {/* Swatches */}
       <div className="flex items-center gap-1.5">
-        {BURGUNDY_SWATCHES.map((s) => (
+        {COLOR_SWATCHES.map((s) => (
           <button
             key={s.color}
             type="button"
@@ -68,27 +64,22 @@ export default function ColorPicker({
 
       <span className="w-px h-5 bg-stone-700" />
 
-      {/* Stroke Width Pills */}
-      <div className="flex items-center gap-1 bg-stone-800/90 p-0.5 rounded-xl border border-stone-700/80">
-        {strokeOptions.map((st) => (
-          <button
-            key={st.val}
-            type="button"
-            onClick={() => onChangeStrokeWidth(st.val)}
-            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-              strokeWidth === st.val ? 'bg-[#7F1D3F] text-white shadow-2xs' : 'hover:bg-stone-700/70 text-[#D6CECA]'
-            }`}
-            title={st.title}
-          >
-            <div
-              className="w-3.5 rounded-full"
-              style={{
-                height: st.h,
-                backgroundColor: strokeWidth === st.val ? '#FFFFFF' : '#D6CECA',
-              }}
-            />
-          </button>
-        ))}
+      {/* Continuous Stroke Width Slider */}
+      <div className="flex items-center gap-2 min-w-[150px]">
+        <input
+          type="range"
+          min="1"
+          max="20"
+          step="0.5"
+          value={strokeWidth}
+          onChange={(e) => onChangeStrokeWidth(Number(e.target.value))}
+          className="w-24 h-1.5 cursor-pointer accent-white"
+          title="Pen tip size"
+          aria-label="Pen tip size"
+        />
+        <span className="min-w-[34px] text-right text-[11px] font-mono font-bold text-white">
+          {strokeWidth}px
+        </span>
       </div>
 
       <span className="w-px h-5 bg-stone-700" />

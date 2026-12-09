@@ -8,8 +8,8 @@
     padding: 0;
     height: 100%;
     width: 100%;
-    background-color: #FAF6F2;
-    color: #292323;
+    background-color: #F2F2F2;
+    color: #050505;
     font-family: 'Inter', system-ui, sans-serif;
   }
   
@@ -183,12 +183,12 @@
 
 /* ─── Shadows ──────────────────────────────────────────────────────────── */
 
-/* Burgundy glow for primary button */
+/* High-contrast primary elevation */
 .shadow-burgundy-btn {
-  box-shadow: 0 4px 14px rgba(127, 29, 63, 0.32), 0 2px 6px rgba(127, 29, 63, 0.16);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22), 0 4px 10px rgba(0, 0, 0, 0.14);
 }
 .shadow-burgundy-btn:hover {
-  box-shadow: 0 6px 20px rgba(127, 29, 63, 0.40), 0 3px 8px rgba(127, 29, 63, 0.22);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28), 0 6px 14px rgba(0, 0, 0, 0.18);
 }
 
 /* Dark Floating Toolbar */

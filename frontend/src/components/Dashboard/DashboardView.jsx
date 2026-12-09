@@ -86,7 +86,7 @@ export default function DashboardView({
   ];
 
   return (
-    <div className="bg-[#FAF6F2] font-sans text-[#292323] antialiased min-h-screen">
+    <div className="bg-[#F2F2F2] font-sans text-[#050505] antialiased min-h-screen">
       {/* Top Fixed Header */}
       <header className="fixed top-0 left-0 right-0 h-16 z-50 bg-white/95 backdrop-blur-xl border-b border-[#E8DDD8] shadow-xs">
         <div className="h-16 max-w-[1440px] mx-auto px-6 flex items-center justify-between gap-4">
@@ -279,8 +279,8 @@ export default function DashboardView({
       {/* Main Content Area */}
       <div className="lg:pl-64 pt-16 min-h-screen">
         <main className="max-w-[1440px] mx-auto p-6 lg:p-8">
-          {/* Hero Banner — Deep Burgundy Gradient & Pale Cream Accent */}
-          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#7F1D3F] via-[#651630] to-[#4A0E23] text-white p-7 lg:p-9 shadow-burgundy-btn mb-8">
+          {/* Hero Banner — near-black focal surface */}
+          <section className="relative overflow-hidden rounded-2xl border border-black bg-[#050505] text-white p-7 lg:p-9 shadow-burgundy-btn mb-8">
             <div
               className="absolute inset-0 opacity-15 pointer-events-none"
               style={{

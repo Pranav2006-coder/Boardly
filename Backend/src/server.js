@@ -1,3 +1,6 @@
+import dns from 'node:dns';
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
 import express from 'express';
 import http from 'http';
 import cors from 'cors';
@@ -49,11 +52,12 @@ initializeSocketIO(io);
 // Optional MongoDB Connection (falls back gracefully to high-performance in-memory store)
 if (config.mongoUri) {
   mongoose
-    .connect(config.mongoUri, { serverSelectionTimeoutMS: 2000 })
-    .then(() => console.log('Connected to MongoDB'))
-    .catch((err) => {
-      console.log('Notice: MongoDB not detected locally (', err.message, '). Running in zero-config memory mode.');
-    });
+  .connect(config.mongoUri, { serverSelectionTimeoutMS: 10000 })
+  .then(() => console.log('Connected to MongoDB Atlas'))
+  .catch((err) => {
+    console.error('MongoDB connection failed:', err.message);
+    process.exit(1);
+  });
 }
 
 // Start Server

@@ -4,47 +4,84 @@ import { Button, Input } from '../common';
 
 /**
  * AuthPage Component for Boardly
- * Dual tab (Login / Sign Up), one-click demo profiles, rich canvas floating elements.
- * Reuses shared Button, Input, and Badge components.
+ * Login / Sign Up tabs using Firebase Email/Password, plus Google sign-in.
+ * Reuses shared Button, Input components and the existing visual design.
  */
-export default function AuthPage({ onLoginSuccess }) {
-  const { login, register, demoLogin } = useAuth();
+export default function AuthPage({ onLoginSuccess, onBack }) {
+  const {
+    signInWithGoogle,
+    signInWithEmail,
+    signUpWithEmail,
+    resetPassword,
+    error,
+    firebaseConfigured,
+  } = useAuth();
   const [tab, setTab] = useState('login'); // 'login' | 'signup'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [errorLocal, setErrorLocal] = useState('');
+  const [info, setInfo] = useState('');
+  const [loading, setLoading] = useState(null); // 'form' | 'google' | 'reset' | null
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setLoading(true);
+    setErrorLocal('');
+    setInfo('');
+    setLoading('form');
 
     let res;
     if (tab === 'login') {
-      res = await login(email, password);
+      res = await signInWithEmail(email, password, rememberMe);
     } else {
-      res = await register(name, email, password);
+      res = await signUpWithEmail(name, email, password, rememberMe);
     }
 
-    setLoading(false);
+    setLoading(null);
     if (res.success) {
       if (onLoginSuccess) onLoginSuccess();
     } else {
-      setError(res.error || 'Authentication failed');
+      setErrorLocal(res.error || 'Authentication failed');
     }
   };
 
-  const handleDemo = async (role) => {
-    setLoading(true);
-    setError('');
-    const res = await demoLogin(role);
-    setLoading(false);
-    if (res.success && onLoginSuccess) onLoginSuccess();
+  const handleGoogle = async () => {
+    setErrorLocal('');
+    setInfo('');
+    setLoading('google');
+    const res = await signInWithGoogle();
+    setLoading(null);
+    if (res?.success) {
+      if (onLoginSuccess) onLoginSuccess();
+    } else {
+      setErrorLocal(res?.error || 'Authentication failed');
+    }
   };
+
+  const handleReset = async (e) => {
+    e.preventDefault();
+    setErrorLocal('');
+    setInfo('');
+    if (!resetEmail.trim()) {
+      setErrorLocal('Enter your email address.');
+      return;
+    }
+    setLoading('reset');
+    const res = await resetPassword(resetEmail);
+    setLoading(null);
+    if (res.success) {
+      setInfo('Password reset email sent. Check your inbox.');
+      setForgotMode(false);
+    } else {
+      setErrorLocal(res.error || 'Could not send the reset email.');
+    }
+  };
+
+  const shownError = errorLocal || error;
 
   return (
     <div className="min-h-screen relative overflow-x-hidden font-sans bg-[#FAF6F2] text-[#292323]">
@@ -85,18 +122,10 @@ export default function AuthPage({ onLoginSuccess }) {
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => handleDemo('alex')}
-              icon={<span className="w-2 h-2 rounded-full bg-[#7F1D3F] animate-pulse" />}
+              onClick={() => (onBack ? onBack() : window.history.back())}
+              icon={<span className="material-symbols-outlined text-[18px]">arrow_back</span>}
             >
-              Demo: Alex
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleDemo('sarah')}
-              icon={<span className="w-2 h-2 rounded-full bg-[#A63D57]" />}
-            >
-              Demo: Sarah
+              Back
             </Button>
           </div>
         </div>
@@ -163,174 +192,218 @@ export default function AuthPage({ onLoginSuccess }) {
               <p className="text-xs text-[#786C6C] text-center mt-0.5">Create. Collaborate. Imagine.</p>
             </div>
 
-            {/* Tab Switcher */}
-            <div className="bg-[#FFF8F0] p-1 rounded-2xl flex items-center mb-6 border border-[#E8DDD8]">
-              <button
-                type="button"
-                onClick={() => { setTab('login'); setError(''); }}
-                className={`flex-1 py-2 text-center text-sm font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 ${
-                  tab === 'login'
-                    ? 'bg-[#7F1D3F] text-white shadow-sm'
-                    : 'text-[#786C6C] hover:text-[#292323]'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[17px]">lock</span>
-                Login
-              </button>
-              <button
-                type="button"
-                onClick={() => { setTab('signup'); setError(''); }}
-                className={`flex-1 py-2 text-center text-sm font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 ${
-                  tab === 'signup'
-                    ? 'bg-[#7F1D3F] text-white shadow-sm'
-                    : 'text-[#786C6C] hover:text-[#292323]'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[17px]">person_add</span>
-                Sign Up
-              </button>
-            </div>
-
-            {/* Error Message */}
-            {error && (
-              <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs flex items-center gap-2">
-                <span className="material-symbols-outlined text-base">error</span>
-                <span>{error}</span>
+            {!firebaseConfigured && (
+              <div className="mb-4 p-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs flex items-start gap-2">
+                <span className="material-symbols-outlined text-base">warning</span>
+                <span>
+                  Firebase is not configured yet. Add the VITE_FIREBASE_* variables to frontend/.env.local, then restart the dev server.
+                </span>
               </div>
             )}
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {tab === 'signup' && (
-                <Input
-                  label="FULL NAME"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Alex Morgan"
-                  icon={<span className="material-symbols-outlined text-[19px]">badge</span>}
-                />
-              )}
-
-              <Input
-                label="WORK EMAIL"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@company.com"
-                icon={<span className="material-symbols-outlined text-[19px]">mail</span>}
-              />
-
+            {forgotMode ? (
               <div>
-                <Input
-                  label="PASSWORD"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  icon={<span className="material-symbols-outlined text-[19px]">lock</span>}
-                  rightIcon={
-                    <span className="material-symbols-outlined text-[19px]">
-                      {showPassword ? 'visibility_off' : 'visibility'}
-                    </span>
-                  }
-                  onRightIconClick={() => setShowPassword(!showPassword)}
-                />
-              </div>
+                <h2 className="font-headline text-lg font-bold text-[#292323] text-center mb-1">Reset your password</h2>
+                <p className="text-xs text-[#786C6C] text-center mb-5">
+                  Enter your email and we will send you a reset link.
+                </p>
 
-              {tab === 'login' && (
-                <div className="flex items-center justify-between pt-0.5">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="remember"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="w-4 h-4 rounded accent-[#7F1D3F] border-[#E8DDD8]"
-                    />
-                    <label htmlFor="remember" className="text-xs text-[#786C6C] select-none cursor-pointer">
-                      Remember me
-                    </label>
+                {shownError && (
+                  <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs flex items-center gap-2">
+                    <span className="material-symbols-outlined text-base">error</span>
+                    <span>{shownError}</span>
                   </div>
+                )}
+
+                <form onSubmit={handleReset} className="space-y-4">
+                  <Input
+                    label="WORK EMAIL"
+                    type="email"
+                    required
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    placeholder="name@company.com"
+                    icon={<span className="material-symbols-outlined text-[19px]">mail</span>}
+                  />
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    loading={loading === 'reset'}
+                    icon={<span className="material-symbols-outlined text-base">send</span>}
+                    iconPosition="right"
+                    className="h-11 mt-2"
+                  >
+                    Send Reset Email
+                  </Button>
 
                   <button
                     type="button"
-                    onClick={() => alert('For this demo, use the instant demo buttons below.')}
-                    className="text-xs text-[#7F1D3F] hover:text-[#651630] hover:underline font-medium"
+                    onClick={() => { setForgotMode(false); setErrorLocal(''); }}
+                    className="w-full text-center text-xs text-[#7F1D3F] hover:text-[#651630] hover:underline font-medium"
                   >
-                    Forgot password?
+                    Back to login
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <>
+                {/* Tab Switcher */}
+                <div className="bg-[#FFF8F0] p-1 rounded-2xl flex items-center mb-6 border border-[#E8DDD8]">
+                  <button
+                    type="button"
+                    onClick={() => { setTab('login'); setErrorLocal(''); setInfo(''); }}
+                    className={`flex-1 py-2 text-center text-sm font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                      tab === 'login'
+                        ? 'bg-[#7F1D3F] text-white shadow-sm'
+                        : 'text-[#786C6C] hover:text-[#292323]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px]">lock</span>
+                    Login
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setTab('signup'); setErrorLocal(''); setInfo(''); }}
+                    className={`flex-1 py-2 text-center text-sm font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                      tab === 'signup'
+                        ? 'bg-[#7F1D3F] text-white shadow-sm'
+                        : 'text-[#786C6C] hover:text-[#292323]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px]">person_add</span>
+                    Sign Up
                   </button>
                 </div>
-              )}
 
-              <Button
-                type="submit"
-                variant="primary"
-                fullWidth
-                loading={loading}
-                icon={<span className="material-symbols-outlined text-base">arrow_forward</span>}
-                iconPosition="right"
-                className="h-11 mt-2"
-              >
-                {tab === 'login' ? 'Continue to Workspace' : 'Create Free Account'}
-              </Button>
-            </form>
+                {/* Error / Info Messages */}
+                {shownError && (
+                  <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs flex items-center gap-2">
+                    <span className="material-symbols-outlined text-base">error</span>
+                    <span>{shownError}</span>
+                  </div>
+                )}
+                {info && (
+                  <div className="mb-4 p-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs flex items-center gap-2">
+                    <span className="material-symbols-outlined text-base">check_circle</span>
+                    <span>{info}</span>
+                  </div>
+                )}
 
-            {/* Divider */}
-            <div className="flex items-center my-5">
-              <div className="h-px bg-[#E8DDD8] flex-1" />
-              <span className="px-3 text-[11px] uppercase tracking-wider text-[#786C6C] font-medium">or continue with</span>
-              <div className="h-px bg-[#E8DDD8] flex-1" />
-            </div>
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {tab === 'signup' && (
+                    <Input
+                      label="FULL NAME"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="e.g. Alex Morgan"
+                      icon={<span className="material-symbols-outlined text-[19px]">badge</span>}
+                    />
+                  )}
 
-            {/* SSO Buttons */}
-            <div className="grid grid-cols-2 gap-3 mb-5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleDemo('alex')}
-                icon={<span className="material-symbols-outlined text-[18px] text-[#7F1D3F]">domain</span>}
-              >
-                Google SSO
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleDemo('sarah')}
-                icon={<span className="material-symbols-outlined text-[18px] text-[#7F1D3F]">terminal</span>}
-              >
-                GitHub SSO
-              </Button>
-            </div>
+                  <Input
+                    label="WORK EMAIL"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@company.com"
+                    icon={<span className="material-symbols-outlined text-[19px]">mail</span>}
+                  />
 
-            {/* Demo Quick Bar */}
-            <div className="bg-[#FFF8F0] border border-[#E8B7C2]/60 rounded-2xl p-3 text-center">
-              <span className="text-[11px] font-semibold text-[#7F1D3F] uppercase tracking-wider block mb-2">
-                Instant One-Click Demo
-              </span>
-              <div className="flex items-center gap-2">
+                  <div>
+                    <Input
+                      label="PASSWORD"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      icon={<span className="material-symbols-outlined text-[19px]">lock</span>}
+                      rightIcon={
+                        <span className="material-symbols-outlined text-[19px]">
+                          {showPassword ? 'visibility_off' : 'visibility'}
+                        </span>
+                      }
+                      onRightIconClick={() => setShowPassword(!showPassword)}
+                    />
+                  </div>
+
+                  {tab === 'login' && (
+                    <div className="flex items-center justify-between pt-0.5">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          id="remember"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="w-4 h-4 rounded accent-[#7F1D3F] border-[#E8DDD8]"
+                        />
+                        <label htmlFor="remember" className="text-xs text-[#786C6C] select-none cursor-pointer">
+                          Remember me
+                        </label>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => { setResetEmail(email); setForgotMode(true); setErrorLocal(''); setInfo(''); }}
+                        className="text-xs text-[#7F1D3F] hover:text-[#651630] hover:underline font-medium"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    fullWidth
+                    loading={loading === 'form'}
+                    disabled={loading !== null}
+                    icon={<span className="material-symbols-outlined text-base">arrow_forward</span>}
+                    iconPosition="right"
+                    className="h-11 mt-2"
+                  >
+                    {tab === 'login' ? 'Continue to Workspace' : 'Create Free Account'}
+                  </Button>
+                </form>
+
+                {/* Divider */}
+                <div className="flex items-center my-5">
+                  <div className="h-px bg-[#E8DDD8] flex-1" />
+                  <span className="px-3 text-[11px] uppercase tracking-wider text-[#786C6C] font-medium">or continue with</span>
+                  <div className="h-px bg-[#E8DDD8] flex-1" />
+                </div>
+
+                {/* Google Sign-In */}
                 <Button
-                  variant="white"
-                  size="xs"
-                  className="flex-1"
-                  onClick={() => handleDemo('alex')}
-                  icon={<span className="w-2 h-2 rounded-full bg-[#7F1D3F]" />}
+                  type="button"
+                  variant="outline"
+                  fullWidth
+                  loading={loading === 'google'}
+                  disabled={loading !== null}
+                  onClick={handleGoogle}
+                  className="h-11 justify-center"
+                  icon={
+                    <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.75h3.56c2.08-1.92 3.28-4.74 3.28-8.08z" />
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.75c-.98.66-2.24 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
+                      <path fill="#FBBC05" d="M5.84 14.12a6.6 6.6 0 0 1 0-4.24V7.04H2.18a11 11 0 0 0 0 9.92l3.66-2.84z" />
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.04l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z" />
+                    </svg>
+                  }
                 >
-                  Alex (Lead)
+                  Continue with Google
                 </Button>
-                <Button
-                  variant="white"
-                  size="xs"
-                  className="flex-1"
-                  onClick={() => handleDemo('sarah')}
-                  icon={<span className="w-2 h-2 rounded-full bg-[#A63D57]" />}
-                >
-                  Sarah (Designer)
-                </Button>
-              </div>
-            </div>
+
+                <p className="text-[11px] text-center text-[#786C6C] mt-5">
+                  Your session stays signed in on this device until you sign out.
+                </p>
+              </>
+            )}
           </div>
         </div>
       </main>

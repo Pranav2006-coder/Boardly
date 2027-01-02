@@ -10,12 +10,16 @@ export default function CanvasToolbar({
   selectedId,
   onDeleteSelected,
   onUndo,
+  onRedo,
+  onOpenBackground,
   canUndo = true,
+  canRedo = true,
   className = '',
 }) {
   const tools = [
     { id: 'select', icon: 'near_me', label: 'Select', shortcut: 'V' },
     { id: 'pen', icon: 'edit', label: 'Pen', shortcut: 'P', badge: true },
+    { id: 'eraser', icon: 'ink_eraser', label: 'Eraser', shortcut: 'E' },
     { id: 'sticky', icon: 'note_alt', label: 'Sticky Note', shortcut: 'S' },
     { id: 'system', icon: 'schema', label: 'Architecture Card', shortcut: 'A' },
     { id: 'rect', icon: 'crop_square', label: 'Rectangle', shortcut: 'R' },
@@ -46,6 +50,13 @@ export default function CanvasToolbar({
 
       <span className="w-px h-6 bg-stone-700 mx-1" />
 
+      {/* Background customization */}
+      <ToolButton
+        icon="palette"
+        label="Background"
+        onClick={onOpenBackground}
+      />
+
       {/* Delete selected */}
       <ToolButton
         icon="delete"
@@ -63,6 +74,15 @@ export default function CanvasToolbar({
         shortcut="Ctrl+Z"
         onClick={onUndo}
         disabled={!canUndo}
+      />
+
+      {/* Redo */}
+      <ToolButton
+        icon="redo"
+        label="Redo"
+        shortcut="Ctrl+Shift+Z"
+        onClick={onRedo}
+        disabled={!canRedo}
       />
     </div>
   );

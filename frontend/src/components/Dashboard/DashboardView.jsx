@@ -18,6 +18,7 @@ export default function DashboardView({
   onToggleStar,
   onDeleteBoard,
   onShareBoard,
+  onOpenTemplates = () => {},
 }) {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState('my'); // 'my' | 'shared' | 'starred'
@@ -41,10 +42,15 @@ export default function DashboardView({
     return creator && currentUserId && creator.toString() === currentUserId.toString();
   };
 
+  const ownedBoards = boards.filter((b) => isOwner(b));
+  const sharedBoards = boards.filter((b) => !isOwner(b));
+  const starredBoards = boards.filter((b) => b.isStarred);
+
   const filteredBoards = boards
     .filter((b) => {
-      if (activeTab === 'starred' && !b.isStarred) return false;
+      if (activeTab === 'my' && !isOwner(b)) return false;
       if (activeTab === 'shared' && isOwner(b)) return false;
+      if (activeTab === 'starred' && !b.isStarred) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         return (
@@ -64,17 +70,17 @@ export default function DashboardView({
     {
       id: 'my',
       label: 'My Whiteboards',
-      count: boards.filter((b) => isOwner(b) || b.isPublic).length,
+      count: ownedBoards.length,
     },
     {
       id: 'shared',
       label: 'Shared with Me',
-      count: boards.filter((b) => !isOwner(b)).length,
+      count: sharedBoards.length,
     },
     {
       id: 'starred',
       label: 'Starred',
-      count: boards.filter((b) => b.isStarred).length,
+      count: starredBoards.length,
     },
   ];
 
@@ -83,6 +89,7 @@ export default function DashboardView({
     { id: 'recent', icon: 'schedule', label: 'Recent' },
     { id: 'shared', icon: 'group', label: 'Shared with Me' },
     { id: 'starred', icon: 'star', label: 'Starred' },
+    { id: 'templates', icon: 'auto_awesome', label: 'Templates' },
   ];
 
   return (
@@ -116,7 +123,7 @@ export default function DashboardView({
                 Dashboards
               </button>
               <button
-                onClick={onOpenNewModal}
+                onClick={onOpenTemplates}
                 className="px-3 py-1.5 text-sm text-[#786C6C] hover:text-[#292323] hover:bg-[#FAF6F2] rounded-xl transition-colors"
               >
                 Templates
@@ -145,30 +152,15 @@ export default function DashboardView({
                 title="Notifications"
               >
                 <span className="material-symbols-outlined text-[20px]">notifications</span>
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#7F1D3F] ring-2 ring-white" />
               </button>
 
               {notificationsOpen && (
                 <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E8DDD8] rounded-2xl shadow-[0_12px_40px_rgba(41,35,35,0.14)] p-4 z-50 animate-fade-in-up">
                   <div className="flex items-center justify-between pb-2 border-b border-[#E8DDD8] mb-3">
                     <span className="font-headline font-bold text-sm text-[#292323]">Notifications</span>
-                    <Badge variant="burgundy" size="sm">2 new</Badge>
                   </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-[#FFF8F0] flex items-start gap-2.5 border border-[#E8DDD8]">
-                      <span className="w-2 h-2 rounded-full bg-[#7F1D3F] mt-1 shrink-0" />
-                      <div>
-                        <span className="font-semibold text-[#292323] block">Sarah Chen invited you</span>
-                        <span className="text-[11px] text-[#786C6C]">to "UX Design System Kit"</span>
-                      </div>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-[#FAF6F2] flex items-start gap-2.5 border border-[#E8DDD8]">
-                      <span className="w-2 h-2 rounded-full bg-[#A63D57] mt-1 shrink-0" />
-                      <div>
-                        <span className="font-semibold text-[#292323] block">Live room ready</span>
-                        <span className="text-[11px] text-[#786C6C]">Room X9K-72M is active</span>
-                      </div>
-                    </div>
+                  <div className="p-3 text-xs text-[#786C6C] text-center">
+                    No new notifications
                   </div>
                 </div>
               )}
@@ -180,7 +172,7 @@ export default function DashboardView({
               trigger={(isOpen) => (
                 <div className="flex items-center gap-1.5 p-1 rounded-xl hover:bg-[#FFF8F0] transition-colors">
                   <Avatar
-                    name={user?.name || 'Alex Morgan'}
+                    name={user?.name || user?.email || 'User'}
                     email={user?.email}
                     color={user?.avatarColor}
                     size="sm"
@@ -195,14 +187,14 @@ export default function DashboardView({
             >
               <div className="p-3 border-b border-[#E8DDD8]">
                 <span className="font-headline font-bold text-sm text-[#292323] block truncate">
-                  {user?.name || 'Alex Morgan'}
+                  {user?.name || user?.email || 'User'}
                 </span>
                 <span className="text-[11px] text-[#786C6C] block truncate">
-                  {user?.email || 'alex@boardly.app'}
+                  {user?.email || ''}
                 </span>
                 <div className="mt-1.5">
                   <Badge variant="burgundy" size="sm">
-                    {user?.role || 'Product Lead'}
+                    {user?.role || 'Member'}
                   </Badge>
                 </div>
               </div>
@@ -245,7 +237,13 @@ export default function DashboardView({
             {sidebarLinks.map((item) => (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id === 'recent' ? 'my' : item.id)}
+                onClick={() => {
+                  if (item.id === 'templates') {
+                    onOpenTemplates();
+                  } else {
+                    setActiveTab(item.id === 'recent' ? 'my' : item.id);
+                  }
+                }}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors text-left ${
                   activeTab === item.id
                     ? 'bg-[#FFF8F0] text-[#7F1D3F] font-semibold border-l-2 border-[#7F1D3F]'
@@ -300,7 +298,7 @@ export default function DashboardView({
                   <span className="w-2 h-2 rounded-full bg-white animate-ping" />
                 </div>
                 <h1 className="font-headline text-3xl lg:text-4xl tracking-tight font-extrabold mt-1">
-                  Welcome back, {user?.name?.split(' ')[0] || 'Alex'}{' '}
+                  Welcome back, {user?.name?.split(' ')[0] || 'there'}{' '}
                   <span className="inline-block hover:rotate-12 transition-transform cursor-pointer">👋</span>
                 </h1>
                 <p className="text-[#E8B7C2] text-base">

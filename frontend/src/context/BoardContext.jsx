@@ -1,9 +1,16 @@
-﻿/* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useMemo, useCallback } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react';
+import { useAuth } from './AuthContext';
+import {
+  canToggleViewOnly,
+  deriveBoardRole,
+  resolveViewOnly,
+} from '../utils/access';
 
 const BoardContext = createContext(null);
 
 export function BoardProvider({ board, children }) {
+  const { user } = useAuth();
   const [elements, setElements] = useState(board?.elements || []);
   const [activeTool, setActiveTool] = useState('select');
   const [activeColor, setActiveColor] = useState('#111111');
@@ -11,7 +18,48 @@ export function BoardProvider({ board, children }) {
   const [strokeWidth, setStrokeWidth] = useState(3);
   const [isDashed, setIsDashed] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const [isViewOnly, setIsViewOnly] = useState(board?.role === 'viewer');
+  const [roleOverride, setRoleOverride] = useState(null);
+  const [manualViewOnly, setManualViewOnly] = useState(false);
+
+  const boardId = board?.id || board?._id || null;
+  const derivedRole = useMemo(() => deriveBoardRole(board, user), [board, user]);
+  const boardRole = roleOverride || derivedRole;
+  const isViewer = boardRole === 'viewer';
+  const isViewOnly = resolveViewOnly({ boardRole, manualViewOnly });
+
+  // A new board starts with its own role, not a role from the old board.
+  useEffect(() => {
+    setRoleOverride(null);
+    setManualViewOnly(false);
+  }, [boardId]);
+
+  // Server-verified roles always win. A viewer never gets an editor state.
+  const applyBoardRole = useCallback((role) => {
+    if (typeof role !== 'string' || !role.trim()) return;
+    setRoleOverride(role.trim().toLowerCase());
+    if (role.trim().toLowerCase() === 'viewer') {
+      setManualViewOnly(false);
+      setActiveTool('select');
+      setSelectedId(null);
+    }
+  }, []);
+
+  // Only owners and editors can choose a temporary view-only preview.
+  // Viewers cannot switch themselves into editor mode.
+  const setIsViewOnly = useCallback(
+    (value) => {
+      if (!canToggleViewOnly(boardRole)) return;
+      setManualViewOnly(Boolean(value));
+    },
+    [boardRole]
+  );
+
+  // If the role becomes viewer, turn off any editing tool.
+  useEffect(() => {
+    if (!isViewer) return;
+    setActiveTool('select');
+    setSelectedId(null);
+  }, [isViewer]);
 
   const upsertElement = useCallback((element) => {
     if (!element) return;
@@ -50,6 +98,9 @@ export function BoardProvider({ board, children }) {
       setIsDashed,
       selectedId,
       setSelectedId,
+      boardRole,
+      isViewer,
+      applyBoardRole,
       isViewOnly,
       setIsViewOnly,
       upsertElement,
@@ -64,7 +115,11 @@ export function BoardProvider({ board, children }) {
       strokeWidth,
       isDashed,
       selectedId,
+      boardRole,
+      isViewer,
+      applyBoardRole,
       isViewOnly,
+      setIsViewOnly,
       upsertElement,
       removeElement,
       clearElements,

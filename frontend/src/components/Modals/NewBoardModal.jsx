@@ -6,10 +6,9 @@ import { Modal, Input, Button } from '../common';
  * Reuses shared Modal, Input, Button components.
  * Adheres strictly to Burgundy & Cream design system.
  */
-export default function NewBoardModal({ isOpen, onClose, onCreateBoard }) {
+export default function NewBoardModal({ isOpen, onClose, onCreateBoard, onOpenTemplates = null }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [template, setTemplate] = useState('blank');
   const [gridStyle, setGridStyle] = useState('dots');
   const [isPublic, setIsPublic] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -17,7 +16,6 @@ export default function NewBoardModal({ isOpen, onClose, onCreateBoard }) {
   const resetForm = () => {
     setTitle('');
     setDescription('');
-    setTemplate('blank');
     setGridStyle('dots');
     setIsPublic(true);
   };
@@ -35,8 +33,8 @@ export default function NewBoardModal({ isOpen, onClose, onCreateBoard }) {
     await onCreateBoard({
       title: title.trim() || 'Untitled Whiteboard',
       description,
-      template,
-      gridStyle,
+      template: 'blank',
+      gridType: gridStyle,
       isPublic,
     });
     setLoading(false);
@@ -44,17 +42,10 @@ export default function NewBoardModal({ isOpen, onClose, onCreateBoard }) {
     onClose();
   };
 
-  const templates = [
-    { id: 'blank', icon: 'crop_free', label: 'Blank Canvas', desc: 'Start with an empty infinite board' },
-    { id: 'architecture', icon: 'schema', label: 'System Architecture', desc: 'Ingress, microservices, event stream & notes' },
-    { id: 'retro', icon: 'sticky_note_2', label: 'Retrospective', desc: 'What went well, what to improve' },
-    { id: 'flowchart', icon: 'account_tree', label: 'Flowchart', desc: 'Decision trees and process flows' },
-  ];
-
   const gridStyles = [
     { id: 'dots', label: 'Dot Matrix', icon: 'grid_view' },
-    { id: 'major', label: 'Major Grid', icon: 'grid_4x4' },
-    { id: 'blank', label: 'Plain White', icon: 'check_box_outline_blank' },
+    { id: 'lines', label: 'Major Grid', icon: 'grid_4x4' },
+    { id: 'none', label: 'Plain White', icon: 'check_box_outline_blank' },
   ];
 
   return (
@@ -85,37 +76,33 @@ export default function NewBoardModal({ isOpen, onClose, onCreateBoard }) {
           icon={<span className="material-symbols-outlined text-[18px]">description</span>}
         />
 
-        {/* Templates */}
-        <div>
-          <label className="text-xs font-semibold text-[#292323] tracking-wide block mb-2">
-            SELECT PRESET TEMPLATE
-          </label>
-          <div className="grid grid-cols-2 gap-2.5">
-            {templates.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTemplate(t.id)}
-                className={`p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${
-                  template === t.id
-                    ? 'border-[#7F1D3F] bg-[#FFF8F0] ring-2 ring-[#7F1D3F]/20'
-                    : 'border-[#E8DDD8] hover:border-[#E8B7C2] hover:bg-[#FAF6F2]'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`material-symbols-outlined text-lg ${
-                      template === t.id ? 'text-[#7F1D3F]' : 'text-[#786C6C]'
-                    }`}
-                  >
-                    {t.icon}
-                  </span>
-                  <span className="text-xs font-bold text-[#292323]">{t.label}</span>
-                </div>
-                <span className="text-[11px] text-[#786C6C]">{t.desc}</span>
-              </button>
-            ))}
+        {/* Blank board is the default. Real templates live in the gallery. */}
+        <div className="bg-[#FFF8F0] border border-[#E8DDD8] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="material-symbols-outlined text-xl text-[#7F1D3F]">crop_free</span>
+            <div>
+              <span className="text-xs font-semibold text-[#292323] block">
+                Start with a blank whiteboard
+              </span>
+              <span className="text-[11px] text-[#786C6C]">
+                Want a ready-made layout? Browse the template gallery.
+              </span>
+            </div>
           </div>
+          {onOpenTemplates && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                handleClose();
+                onOpenTemplates();
+              }}
+              icon={<span className="material-symbols-outlined text-[16px]">auto_awesome</span>}
+            >
+              Browse Templates
+            </Button>
+          )}
         </div>
 
         {/* Grid Style */}

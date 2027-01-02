@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { Room } from '../models/Room.js';
 import { config } from '../config/env.js';
+import { getBoardById, getBoardByRoomCode, getMemoryUserRole } from '../store/dataStore.js';
 
 /**
  * Extracts authenticated user from token if req.user is not already populated.
@@ -24,7 +25,7 @@ const resolveUser = (req) => {
 /**
  * requireBoardAccess
  * - Finds the board by :id or :code.
- * - Calls getUserRole(userId).
+ * - Calls getUserRole(userId) (owner or explicit member only).
  * - Attaches req.board and req.userRole.
  * - Returns 404 if the board is missing and 403 if the role is null.
  */
@@ -32,6 +33,34 @@ export const requireBoardAccess = async (req, res, next) => {
   try {
     const { id, code, roomCode } = req.params;
     const lookupCode = code || roomCode;
+
+    const user = resolveUser(req);
+    const userId = user?.id || user?._id;
+
+    // In-memory mode (MongoDB not connected)
+    if (mongoose.connection.readyState !== 1) {
+      let board = null;
+      if (lookupCode) {
+        board = getBoardByRoomCode(lookupCode);
+      } else if (id) {
+        board =
+          getBoardById(id) ||
+          (typeof id === 'string' && id.length === 6 ? getBoardByRoomCode(id) : null);
+      }
+
+      if (!board) {
+        return res.status(404).json({ error: 'Board not found' });
+      }
+
+      const role = getMemoryUserRole(board, userId);
+      if (!role) {
+        return res.status(403).json({ error: 'Access denied: insufficient board permissions' });
+      }
+
+      req.board = board;
+      req.userRole = role;
+      return next();
+    }
 
     let board = null;
 
@@ -51,8 +80,6 @@ export const requireBoardAccess = async (req, res, next) => {
       return res.status(404).json({ error: 'Board not found' });
     }
 
-    const user = resolveUser(req);
-    const userId = user?.id || user?._id;
     const role = board.getUserRole(userId);
 
     if (!role) {

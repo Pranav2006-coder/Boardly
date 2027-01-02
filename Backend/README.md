@@ -43,6 +43,9 @@ Create a `.env` file in `Backend/` (copy from the table below). All values have 
 |----------|---------|-------------|
 | `PORT` | `5000` | HTTP + Socket.IO port |
 | `MONGODB_URI` | `mongodb://localhost:27017/boardly` | MongoDB connection string |
+| `MONGODB_DNS_SERVERS` | _(empty)_ | Optional comma-separated DNS servers for MongoDB SRV/TXT lookups, e.g. `8.8.8.8,1.1.1.1` |
+| `MONGODB_CONNECT_TIMEOUT_MS` | `10000` | MongoDB server selection timeout |
+| `MONGODB_RETRY_MS` | `5000` | Retry interval in development when MongoDB is unavailable |
 | `JWT_SECRET` | `your_secure_jwt_secret_key_change_in_production` | **Change in production** |
 | `JWT_EXPIRES_IN` | `7d` | Token lifetime |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed CORS origin (frontend) |
@@ -74,8 +77,19 @@ curl http://localhost:5000/api/health
 
 Expected health response:
 ```json
-{ "status": "healthy", "uptime": 3.2, "timestamp": "...", "environment": "development" }
+{
+  "status": "healthy",
+  "uptime": 3.2,
+  "timestamp": "...",
+  "environment": "development",
+  "database": { "connected": true, "mode": "mongodb", "database": "boardly", "lastError": null }
+}
 ```
+
+If MongoDB cannot be reached, the backend logs `MongoDB connection failed: <reason>` (credentials hidden).
+In `production` the server exits instead of using in-memory storage.
+In `development` it uses temporary in-memory storage, logs that data will be lost on restart, and retries every `MONGODB_RETRY_MS`.
+The health endpoint shows `database.connected: false` and `database.mode: "memory"` in that case.
 
 ---
 

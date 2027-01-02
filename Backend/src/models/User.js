@@ -17,8 +17,13 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Password is required'],
-      minlength: 4,
+      required: false,
+    },
+    firebaseUid: {
+      type: String,
+      unique: true,
+      sparse: true,
+      index: true,
     },
     avatarColor: {
       type: String,
@@ -28,15 +33,42 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: 'Collaborator',
     },
+    // Boards personally starred by this user. Starring is per user.
+    starredBoards: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Room',
+      },
+    ],
+    // Templates personally starred by this user.
+    starredTemplates: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Template',
+      },
+    ],
+    // Recently used templates, newest first (kept to a small list).
+    recentTemplates: [
+      {
+        template: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Template',
+        },
+        usedAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
   },
   {
     timestamps: true,
   }
 );
 
-// Hash password before saving if modified
+// Hash password before saving if modified (social sign-in users have no password)
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password') || !this.password) return next();
   try {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
@@ -48,6 +80,7 @@ userSchema.pre('save', async function (next) {
 
 // Compare password method
 userSchema.methods.comparePassword = async function (candidatePassword) {
+  if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * Reusable StickyNote Canvas Component
@@ -10,12 +10,18 @@ export default function StickyNote({
   isViewOnly,
   canvasLocked,
   onSelect,
-  onMouseDown,
+  onPointerDown,
   onUpdateText,
   onUpdateColor,
   onDelete,
 }) {
   const [text, setText] = useState(element.data?.text || '');
+
+  // Keep the local editor in sync when the element changes from outside
+  // (undo/redo or a collaborator update).
+  useEffect(() => {
+    setText(element.data?.text || '');
+  }, [element.data?.text]);
 
   const stickyColors = [
     { bg: '#FFF8F0', tag: 'Cream' },
@@ -31,7 +37,12 @@ export default function StickyNote({
         e.stopPropagation();
         onSelect(element.id);
       }}
-      onMouseDown={onMouseDown}
+      onPointerDown={(e) => {
+        if (e.target && e.target.closest && e.target.closest('textarea, button, input, select')) {
+          return;
+        }
+        onPointerDown?.(e);
+      }}
       style={{
         transform: `translate(${element.x}px, ${element.y}px)`,
         backgroundColor: element.color || '#FFF8F0',
@@ -76,6 +87,7 @@ export default function StickyNote({
 
       {/* Note body */}
       <textarea
+        onPointerDown={(e) => e.stopPropagation()}
         rows={3}
         value={text}
         disabled={isViewOnly || canvasLocked}

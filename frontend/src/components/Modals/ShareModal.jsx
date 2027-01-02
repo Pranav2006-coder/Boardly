@@ -12,11 +12,13 @@ export default function ShareModal({ isOpen, onClose, board, onAddCollaborator }
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('editor');
   const [loading, setLoading] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState('');
+  const [inviteError, setInviteError] = useState('');
 
   if (!isOpen || !board) return null;
 
   const boardId = board.id || board._id;
-  const roomCode = board.roomCode || 'X9K-72M';
+  const roomCode = board.roomCode || '';
   const inviteLink = `${window.location.origin}/w/${boardId}?code=${roomCode}`;
 
   const handleCopyCode = () => {
@@ -35,11 +37,21 @@ export default function ShareModal({ isOpen, onClose, board, onAddCollaborator }
     e.preventDefault();
     if (!inviteEmail.trim()) return;
     setLoading(true);
-    if (onAddCollaborator) {
-      await onAddCollaborator(boardId, inviteEmail.trim(), inviteRole);
+    setInviteMessage('');
+    setInviteError('');
+    try {
+      const result = await onAddCollaborator?.(boardId, inviteEmail.trim(), inviteRole);
+      if (result && result.success === false) {
+        setInviteError(result.error || 'Could not send the invitation. Please try again.');
+      } else {
+        setInviteMessage(result?.message || `Invitation email sent to ${inviteEmail.trim()}.`);
+        setInviteEmail('');
+      }
+    } catch (err) {
+      setInviteError(err?.message || 'Could not send the invitation. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    setInviteEmail('');
-    setLoading(false);
   };
 
   return (
@@ -68,7 +80,9 @@ export default function ShareModal({ isOpen, onClose, board, onAddCollaborator }
               {roomCode}
             </div>
             <span className="text-xs text-[#E8B7C2] block mt-1">
-              Teammates can enter this code in the Dashboard to join immediately.
+              {board.isPublic === false
+                ? 'This board is private. Only invited members can join with this code.'
+                : 'Teammates can enter this code in the Dashboard to join immediately.'}
             </span>
           </div>
 
@@ -110,6 +124,11 @@ export default function ShareModal({ isOpen, onClose, board, onAddCollaborator }
               {copiedLink ? 'Copied' : 'Copy'}
             </Button>
           </div>
+          {board.isPublic === false && (
+            <p className="mt-1.5 text-[11px] text-[#786C6C]">
+              This board is private. The direct link works only for you and invited members. Invite new people by email.
+            </p>
+          )}
         </div>
 
         {/* Invite by Email */}
@@ -144,6 +163,18 @@ export default function ShareModal({ isOpen, onClose, board, onAddCollaborator }
               Send Invite
             </Button>
           </form>
+          {inviteMessage && (
+            <div className="mt-2 p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs flex items-start gap-2">
+              <span className="material-symbols-outlined text-base">check_circle</span>
+              <span>{inviteMessage}</span>
+            </div>
+          )}
+          {inviteError && (
+            <div className="mt-2 p-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs flex items-start gap-2">
+              <span className="material-symbols-outlined text-base">error</span>
+              <span>{inviteError}</span>
+            </div>
+          )}
         </div>
 
         {/* Collaborators List */}

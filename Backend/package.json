@@ -7,13 +7,14 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon",
-    "test": "node tests/runTests.js"
+    "test": "node tests/runTests.js && node tests/templateTests.js && node tests/historyTests.js && node tests/backgroundTests.js && node tests/brevoTests.js && node tests/phase1Tests.js && node tests/phase2Tests.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "firebase-admin": "^14.7.0",
     "jsonwebtoken": "^9.0.2",
     "mongodb-memory-server": "^10.1.4",
     "mongoose": "^8.9.5",

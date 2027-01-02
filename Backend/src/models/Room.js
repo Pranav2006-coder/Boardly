@@ -63,6 +63,16 @@ const roomSchema = new mongoose.Schema(
       type: String,
       default: '#ffffff',
     },
+    backgroundType: {
+      type: String,
+      enum: ['solid', 'pattern'],
+      default: 'solid',
+    },
+    backgroundPattern: {
+      type: String,
+      enum: ['plain', 'dots', 'grid', 'lines'],
+      default: 'plain',
+    },
     gridType: {
       type: String,
       enum: ['dots', 'lines', 'cross', 'none'],
@@ -98,6 +108,16 @@ roomSchema.virtual('createdBy').get(function () {
 // Virtual gridStyle mapping to gridType
 roomSchema.virtual('gridStyle').get(function () {
   return this.gridType;
+});
+
+// Virtual background object: the API shape for the whiteboard background.
+roomSchema.virtual('background').get(function () {
+  const pattern = this.backgroundPattern || 'plain';
+  return {
+    type: this.backgroundType || (pattern === 'plain' ? 'solid' : 'pattern'),
+    color: this.backgroundColor || '#ffffff',
+    pattern,
+  };
 });
 
 // Virtual collaborators array representing owner + members
@@ -160,16 +180,14 @@ roomSchema.statics.generateUniqueRoomCode = async function () {
 
 /**
  * Instance method getUserRole(userId)
+ * Strict isolation: only the owner or an explicitly added member has access.
  * Order of evaluation:
  * 1. userId equals owner -> "owner"
  * 2. userId is in members -> that member's role ("editor" | "viewer")
- * 3. board is public -> defaultRole
- * 4. otherwise -> null
+ * 3. otherwise -> null (public boards do NOT grant access)
  */
 roomSchema.methods.getUserRole = function (userId) {
-  if (!userId) {
-    return this.isPublic ? this.defaultRole : null;
-  }
+  if (!userId) return null;
 
   const normalizedUserId = userId._id ? userId._id.toString() : userId.toString();
   const normalizedOwnerId = this.owner?._id ? this.owner._id.toString() : this.owner?.toString();
@@ -191,12 +209,7 @@ roomSchema.methods.getUserRole = function (userId) {
     }
   }
 
-  // 3. Public board fallback
-  if (this.isPublic) {
-    return this.defaultRole;
-  }
-
-  // 4. Otherwise denied
+  // 3. Otherwise denied
   return null;
 };
 

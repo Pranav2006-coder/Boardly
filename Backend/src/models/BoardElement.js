@@ -16,7 +16,18 @@ const boardElementSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ['stroke', 'rectangle', 'circle', 'line', 'arrow', 'text', 'sticky'],
+      enum: [
+        'stroke',
+        'rect',
+        'rectangle',
+        'circle',
+        'line',
+        'arrow',
+        'curve',
+        'text',
+        'sticky',
+        'system-node',
+      ],
     },
     data: {
       type: mongoose.Schema.Types.Mixed,

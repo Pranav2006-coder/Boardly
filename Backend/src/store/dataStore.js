@@ -1,296 +1,414 @@
 import { v4 as uuidv4 } from 'uuid';
 
-// In-memory backing store for instant, zero-setup reliability
+// In-memory backing store used when MongoDB is not connected.
+// It starts empty: every user gets an independent workspace.
 export const memoryStore = {
-  users: [
-    {
-      id: 'usr_alex',
-      name: 'Alex Morgan',
-      email: 'alex@boardly.app',
-      passwordHash: 'demo', // Demo password
-      avatarColor: '#0f766e',
-      role: 'Product Lead'
-    },
-    {
-      id: 'usr_sarah',
-      name: 'Sarah Chen',
-      email: 'sarah@boardly.app',
-      passwordHash: 'demo',
-      avatarColor: '#ec4899',
-      role: 'Staff Designer'
-    },
-    {
-      id: 'usr_marcus',
-      name: 'Marcus Brody',
-      email: 'marcus@boardly.app',
-      passwordHash: 'demo',
-      avatarColor: '#f59e0b',
-      role: 'Engineering'
-    },
-    {
-      id: 'usr_elena',
-      name: 'Elena Rostova',
-      email: 'elena@boardly.app',
-      passwordHash: 'demo',
-      avatarColor: '#8b5cf6',
-      role: 'UX Architect'
-    }
-  ],
-  boards: [
-    {
-      id: 'b-arch-2025',
-      roomCode: 'X9K-72M',
-      title: 'Q4 Product Architecture & Core Flows',
-      description: 'Distributed microservices, event streaming architecture, and client edge security routing.',
-      createdBy: 'usr_alex',
-      isPublic: true,
-      gridStyle: 'dots',
-      createdAt: new Date(Date.now() - 3600000 * 24 * 3).toISOString(),
-      updatedAt: new Date().toISOString(),
-      isStarred: true,
-      collaborators: [
-        { id: 'usr_alex', name: 'Alex Morgan', role: 'owner', email: 'alex@boardly.app', avatarColor: '#0f766e' },
-        { id: 'usr_sarah', name: 'Sarah Chen', role: 'editor', email: 'sarah@boardly.app', avatarColor: '#ec4899' },
-        { id: 'usr_marcus', name: 'Marcus Brody', role: 'editor', email: 'marcus@boardly.app', avatarColor: '#f59e0b' },
-        { id: 'usr_elena', name: 'Elena Rostova', role: 'viewer', email: 'elena@boardly.app', avatarColor: '#8b5cf6' }
-      ],
-      elements: [
-        {
-          id: 'comp-ingress-1',
-          type: 'system-node',
-          x: 140,
-          y: 240,
-          data: {
-            category: 'Edge Gateway',
-            version: 'v2.14.0',
-            title: 'INGRESS CONTROLLER',
-            subtitle: 'API Gateway, SSL & Edge Route Guard',
-            latency: '14ms',
-            uptime: '99.995%',
-            pods: '4 Pods healthy',
-            throughput: '12.4k req/s',
-            statusColor: '#10b981'
-          }
-        },
-        {
-          id: 'comp-mesh-1',
-          type: 'system-node',
-          x: 580,
-          y: 220,
-          data: {
-            category: 'Core Runtime',
-            version: 'Active Focus',
-            title: 'SERVICE MESH',
-            subtitle: 'Core Session & Distributed Event Orchestrator',
-            loadBalancer: 'Envoy 1.28 (78%)',
-            stream: 'Kafka 48,200 msg/sec',
-            inspectedBy: 'Inspected by Alice',
-            nodeId: 'srv-orchestrator-01',
-            statusColor: '#ec4899'
-          }
-        },
-        {
-          id: 'sticky-mint-1',
-          type: 'sticky',
-          x: 440,
-          y: 380,
-          color: '#dcfce7',
-          textColor: '#064e3b',
-          data: {
-            tag: 'Architecture Note',
-            text: 'Ensure Webhook broker maintains idempotent retry queue for intermittent client drops.',
-            author: 'Alice, 10:42 AM'
-          }
-        },
-        {
-          id: 'sticky-yellow-1',
-          type: 'sticky',
-          x: 960,
-          y: 200,
-          color: '#fef08a',
-          textColor: '#713f12',
-          data: {
-            tag: 'Security Review',
-            text: 'Zero-trust token propagation across Kafka streams verified. Ready for penetration sign-off!',
-            author: 'Bob, 11:15 AM'
-          }
-        },
-        {
-          id: 'stroke-curve-1',
-          type: 'curve',
-          x: 0,
-          y: 0,
-          data: {
-            path: 'M 440 280 C 510 280, 530 320, 580 320',
-            stroke: '#0f766e',
-            strokeWidth: 3,
-            hasArrow: true
-          }
-        }
-      ]
-    },
-    {
-      id: 'b-ux-design-kit',
-      roomCode: 'B7X-92Q',
-      title: 'UX Design System Kit & Component Canvas',
-      description: 'Material Design 3 tokens, accessibility guidelines, and interactive micro-interactions.',
-      createdBy: 'usr_sarah',
-      isPublic: true,
-      gridStyle: 'major',
-      createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-      updatedAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-      isStarred: true,
-      collaborators: [
-        { id: 'usr_sarah', name: 'Sarah Chen', role: 'owner', email: 'sarah@boardly.app', avatarColor: '#ec4899' },
-        { id: 'usr_alex', name: 'Alex Morgan', role: 'editor', email: 'alex@boardly.app', avatarColor: '#0f766e' }
-      ],
-      elements: [
-        {
-          id: 'sticky-pink-1',
-          type: 'sticky',
-          x: 320,
-          y: 200,
-          color: '#fce7f3',
-          textColor: '#831843',
-          data: {
-            tag: 'Design System',
-            text: 'Ensure high contrast ratios (4.5:1) for all typography tokens across dark/light mode.',
-            author: 'Sarah, 9:15 AM'
-          }
-        }
-      ]
-    },
-    {
-      id: 'b-roadmap-q3',
-      roomCode: 'R9D-44K',
-      title: 'Product Roadmap Q3-Q4 Execution Board',
-      description: 'Milestones, sprint allocations, and launch checklist.',
-      createdBy: 'usr_alex',
-      isPublic: false,
-      gridStyle: 'dots',
-      createdAt: new Date(Date.now() - 3600000 * 96).toISOString(),
-      updatedAt: new Date(Date.now() - 3600000 * 18).toISOString(),
-      isStarred: false,
-      collaborators: [
-        { id: 'usr_alex', name: 'Alex Morgan', role: 'owner', email: 'alex@boardly.app', avatarColor: '#0f766e' },
-        { id: 'usr_marcus', name: 'Marcus Brody', role: 'viewer', email: 'marcus@boardly.app', avatarColor: '#f59e0b' }
-      ],
-      elements: []
-    }
-  ]
+  users: [],
+  boards: [],
+  // Personal / shared templates. Boardly system templates live in systemTemplates.
+  templates: [],
+  systemTemplates: [],
+  invitations: [],
 };
+
+const ROOM_CODE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 // Helper methods
 export function findUserById(id) {
-  return memoryStore.users.find(u => u.id === id);
+  if (!id) return null;
+  const normalized = id.toString();
+  return memoryStore.users.find((u) => u.id === normalized);
 }
 
 export function findUserByEmail(email) {
-  return memoryStore.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+  if (!email) return null;
+  return memoryStore.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
 }
 
-export function createUser({ name, email, passwordHash, avatarColor = '#0f766e' }) {
+export function createUser({ name, email, passwordHash, avatarColor = '#0f766e', role = 'Member' }) {
   const newUser = {
     id: `usr_${uuidv4().slice(0, 8)}`,
     name,
     email,
     passwordHash,
     avatarColor,
-    role: 'Member'
+    role,
+    starredBoards: [],
+    starredTemplates: [],
+    recentTemplates: [],
   };
   memoryStore.users.push(newUser);
   return newUser;
 }
 
+function generateRoomCode() {
+  let code = '';
+  do {
+    code = '';
+    for (let i = 0; i < 6; i++) {
+      code += ROOM_CODE_CHARACTERS[Math.floor(Math.random() * ROOM_CODE_CHARACTERS.length)];
+    }
+  } while (memoryStore.boards.some((b) => b.roomCode === code));
+  return code;
+}
+
+/**
+ * Role for a user on a board. Owner or explicit member only.
+ * Public boards do NOT grant access to other users.
+ */
+export function getMemoryUserRole(board, userId) {
+  if (!board || !userId) return null;
+  const uid = userId.toString();
+  if (board.owner === uid) return 'owner';
+  const member = (board.members || []).find((m) => (m.user?._id || m.user || '').toString() === uid);
+  return member ? member.role : null;
+}
+
+function isStarredByUser(board, userId) {
+  const user = findUserById(userId);
+  if (!user) return false;
+  return Array.isArray(user.starredBoards) && user.starredBoards.includes(board.id);
+}
+
+// Convert an internal memory board into the API shape the frontend expects.
+export function serializeMemoryBoard(board, viewerId) {
+  if (!board) return null;
+  const ownerUser = findUserById(board.owner);
+  const owner = ownerUser
+    ? {
+        id: ownerUser.id,
+        _id: ownerUser.id,
+        name: ownerUser.name,
+        email: ownerUser.email,
+        avatarColor: ownerUser.avatarColor,
+        role: ownerUser.role,
+      }
+    : { id: board.owner, _id: board.owner, name: 'Owner', email: '', avatarColor: '#7F1D3F' };
+
+  const members = (board.members || []).map((m) => {
+    const u = findUserById(m.user);
+    return {
+      ...m,
+      user: u
+        ? { id: u.id, _id: u.id, name: u.name, email: u.email, avatarColor: u.avatarColor }
+        : m.user,
+    };
+  });
+
+  const collaborators = [
+    {
+      id: owner.id,
+      name: owner.name,
+      email: owner.email,
+      avatarColor: owner.avatarColor,
+      role: 'owner',
+    },
+    ...members.map((m) => ({
+      id: m.user?.id || m.user,
+      name: m.user?.name || 'Collaborator',
+      email: m.user?.email || '',
+      avatarColor: m.user?.avatarColor || '#A63D57',
+      role: m.role,
+      joinedAt: m.joinedAt,
+    })),
+  ];
+
+  const elements = (board.elements || [])
+    .filter((e) => !e.isDeleted)
+    .slice()
+    .sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+
+  return {
+    _id: board.id,
+    id: board.id,
+    roomCode: board.roomCode,
+    title: board.title,
+    description: board.description,
+    owner,
+    createdBy: board.owner,
+    members,
+    collaborators,
+    isPublic: board.isPublic,
+    defaultRole: board.defaultRole,
+    role: getMemoryUserRole(board, viewerId),
+    backgroundColor: board.backgroundColor,
+    backgroundType: board.backgroundType || 'solid',
+    backgroundPattern: board.backgroundPattern || 'plain',
+    background: {
+      type: board.backgroundType || (board.backgroundPattern && board.backgroundPattern !== 'plain' ? 'pattern' : 'solid'),
+      color: board.backgroundColor || '#ffffff',
+      pattern: board.backgroundPattern || 'plain',
+    },
+    gridType: board.gridType,
+    gridStyle: board.gridType,
+    template: board.template,
+    isStarred: isStarredByUser(board, viewerId),
+    createdAt: board.createdAt,
+    updatedAt: board.updatedAt,
+    elements,
+  };
+}
+
+export function getMemoryOwnedAndJoinedBoards(userId) {
+  const uid = userId?.toString();
+  const owned = memoryStore.boards
+    .filter((b) => b.owner === uid)
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .map((b) => serializeMemoryBoard(b, uid));
+  const joined = memoryStore.boards
+    .filter(
+      (b) =>
+        b.owner !== uid &&
+        (b.members || []).some((m) => (m.user?._id || m.user || '').toString() === uid)
+    )
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .map((b) => serializeMemoryBoard(b, uid));
+  return { owned, joined };
+}
+
 export function getBoardsForUser(userId) {
-  return memoryStore.boards.filter(b => 
-    b.createdBy === userId || b.collaborators.some(c => c.id === userId) || b.isPublic
-  );
+  const { owned, joined } = getMemoryOwnedAndJoinedBoards(userId);
+  return [...owned, ...joined];
 }
 
 export function getBoardById(boardId) {
-  return memoryStore.boards.find(b => b.id === boardId);
+  if (!boardId) return null;
+  const id = boardId.toString();
+  return memoryStore.boards.find((b) => b.id === id) || null;
 }
 
 export function getBoardByRoomCode(code) {
-  const norm = code.toUpperCase().replace(/\s+/g, '');
-  return memoryStore.boards.find(b => b.roomCode.replace(/-/g, '') === norm.replace(/-/g, ''));
+  const norm = (code || '').toUpperCase().replace(/[\s-]+/g, '');
+  return (
+    memoryStore.boards.find((b) => b.roomCode.replace(/[\s-]+/g, '') === norm) || null
+  );
 }
 
-export function createBoard({ title, description, isPublic = true, gridStyle = 'dots', template = 'blank', user }) {
-  const roomCodePart1 = Math.random().toString(36).substring(2, 5).toUpperCase();
-  const roomCodePart2 = Math.random().toString(36).substring(2, 5).toUpperCase();
-  const roomCode = `${roomCodePart1}-${roomCodePart2}`;
+export function createBoard({
+  title,
+  description,
+  isPublic = true,
+  defaultRole = 'editor',
+  backgroundColor = '#ffffff',
+  backgroundType = 'solid',
+  backgroundPattern = 'plain',
+  gridType = 'dots',
+  template = 'blank',
+  user,
+}) {
+  const roomCode = generateRoomCode();
+  const now = new Date().toISOString();
+  const ownerId = (user._id || user.id).toString();
 
   const newBoard = {
     id: `b-${uuidv4().slice(0, 8)}`,
     roomCode,
-    title: title || 'Untitled Whiteboard',
-    description: description || 'Collaborative whiteboard canvas',
-    createdBy: user.id,
-    isPublic,
-    gridStyle,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    title: (title && title.trim()) || 'Untitled Whiteboard',
+    description: (description && description.trim()) || '',
+    owner: ownerId,
+    isPublic: Boolean(isPublic),
+    defaultRole: ['editor', 'viewer'].includes(defaultRole) ? defaultRole : 'editor',
+    backgroundColor,
+    backgroundType: backgroundType === 'pattern' ? 'pattern' : 'solid',
+    backgroundPattern: ['plain', 'dots', 'grid', 'lines'].includes(backgroundPattern)
+      ? backgroundPattern
+      : 'plain',
+    gridType: ['dots', 'lines', 'cross', 'none'].includes(gridType) ? gridType : 'dots',
+    template: template || 'blank',
+    createdAt: now,
+    updatedAt: now,
     isStarred: false,
-    collaborators: [
-      { id: user.id, name: user.name, role: 'owner', email: user.email, avatarColor: user.avatarColor || '#0f766e' }
-    ],
-    elements: []
+    members: [],
+    elements: [],
   };
-
-  if (template === 'architecture') {
-    newBoard.elements = [
-      {
-        id: `node-${Date.now()}-1`,
-        type: 'system-node',
-        x: 180,
-        y: 220,
-        data: {
-          category: 'Edge Gateway',
-          version: 'v2.14.0',
-          title: 'INGRESS CONTROLLER',
-          subtitle: 'API Gateway, SSL & Route Guard',
-          latency: '14ms',
-          uptime: '99.995%',
-          pods: '4 Pods healthy',
-          throughput: '12.4k req/s',
-          statusColor: '#10b981'
-        }
-      },
-      {
-        id: `node-${Date.now()}-2`,
-        type: 'system-node',
-        x: 620,
-        y: 200,
-        data: {
-          category: 'Core Runtime',
-          version: 'Active Focus',
-          title: 'SERVICE MESH',
-          subtitle: 'Distributed Event Orchestrator',
-          loadBalancer: 'Envoy 1.28 (78%)',
-          stream: 'Kafka 48,200 msg/sec',
-          inspectedBy: 'Inspected by Team',
-          nodeId: 'srv-orchestrator-01',
-          statusColor: '#ec4899'
-        }
-      },
-      {
-        id: `sticky-${Date.now()}-3`,
-        type: 'sticky',
-        x: 460,
-        y: 380,
-        color: '#dcfce7',
-        textColor: '#064e3b',
-        data: {
-          tag: 'Sprint Note',
-          text: 'Idempotency keys implemented across edge and message queues.',
-          author: user.name
-        }
-      }
-    ];
-  }
 
   memoryStore.boards.unshift(newBoard);
   return newBoard;
+}
+
+export function joinMemoryBoard(board, user) {
+  const uid = (user._id || user.id).toString();
+  if (board.owner === uid) return 'owner';
+
+  const existing = (board.members || []).find(
+    (m) => (m.user?._id || m.user || '').toString() === uid
+  );
+  if (existing) return existing.role;
+
+  board.members.push({
+    user: uid,
+    role: board.defaultRole || 'editor',
+    joinedAt: new Date().toISOString(),
+  });
+  return board.members[board.members.length - 1].role;
+}
+
+export function setMemoryBoardStar(board, userId, isStarred) {
+  const user = findUserById(userId);
+  if (!user) return false;
+  if (!Array.isArray(user.starredBoards)) user.starredBoards = [];
+  const idx = user.starredBoards.indexOf(board.id);
+  if (isStarred && idx === -1) {
+    user.starredBoards.push(board.id);
+  } else if (!isStarred && idx !== -1) {
+    user.starredBoards.splice(idx, 1);
+  }
+  return isStarred;
+}
+
+export function updateMemoryBoard(board, updates) {
+  const {
+    title,
+    description,
+    backgroundColor,
+    backgroundType,
+    backgroundPattern,
+    gridType,
+    isPublic,
+    defaultRole,
+  } = updates;
+  if (title !== undefined && typeof title === 'string') {
+    board.title = title.trim() || board.title;
+  }
+  if (description !== undefined && typeof description === 'string') {
+    board.description = description.trim();
+  }
+  if (backgroundColor !== undefined && typeof backgroundColor === 'string') {
+    board.backgroundColor = backgroundColor;
+  }
+  if (backgroundType && ['solid', 'pattern'].includes(backgroundType)) {
+    board.backgroundType = backgroundType;
+  }
+  if (backgroundPattern && ['plain', 'dots', 'grid', 'lines'].includes(backgroundPattern)) {
+    board.backgroundPattern = backgroundPattern;
+  }
+  if (gridType && ['dots', 'lines', 'cross', 'none'].includes(gridType)) {
+    board.gridType = gridType;
+  }
+  if (isPublic !== undefined) {
+    board.isPublic = Boolean(isPublic);
+  }
+  if (defaultRole && ['editor', 'viewer'].includes(defaultRole)) {
+    board.defaultRole = defaultRole;
+  }
+  board.updatedAt = new Date().toISOString();
+  return board;
+}
+
+export function addMemoryCollaborator(board, targetUser, role = 'editor') {
+  const uid = (targetUser._id || targetUser.id).toString();
+  const existing = (board.members || []).find(
+    (m) => (m.user?._id || m.user || '').toString() === uid
+  );
+  if (existing) {
+    existing.role = role;
+  } else {
+    board.members.push({
+      user: uid,
+      role,
+      joinedAt: new Date().toISOString(),
+    });
+  }
+  return board;
+}
+
+export function syncMemoryBoardElements(board, elements, userId) {
+  if (!Array.isArray(board.elements)) board.elements = [];
+  elements.forEach((elem, idx) => {
+    const elementId = elem.id || elem.elementId || `el_${idx}`;
+    const existing = board.elements.find((e) => e.elementId === elementId);
+    const hasGeometry =
+      elem.x !== undefined ||
+      elem.y !== undefined ||
+      elem.points ||
+      elem.radius !== undefined ||
+      elem.width !== undefined ||
+      elem.height !== undefined ||
+      elem.type === 'curve';
+    const record = {
+      id: elementId,
+      elementId,
+      type: elem.type || 'stroke',
+      data: hasGeometry ? elem : elem.data || elem,
+      zIndex: elem.zIndex !== undefined ? elem.zIndex : idx,
+      lastModifiedBy: userId,
+      isDeleted: Boolean(elem.isDeleted),
+    };
+    if (existing) {
+      Object.assign(existing, record);
+    } else {
+      board.elements.push({ ...record, createdBy: userId });
+    }
+  });
+  board.updatedAt = new Date().toISOString();
+  return board.elements.filter((e) => !e.isDeleted).sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
+}
+
+export function deleteMemoryBoard(boardId) {
+  const id = boardId.toString();
+  const idx = memoryStore.boards.findIndex((b) => b.id === id);
+  if (idx !== -1) memoryStore.boards.splice(idx, 1);
+  memoryStore.users.forEach((u) => {
+    if (Array.isArray(u.starredBoards)) {
+      u.starredBoards = u.starredBoards.filter((bId) => bId !== id);
+    }
+  });
+  deleteMemoryInvitationsForBoard(id);
+}
+
+// ── Mail invitations (in-memory mode) ───────────────────────────────────────
+
+export function findMemoryInvitationByTokenHash(tokenHash) {
+  if (!tokenHash) return null;
+  return memoryStore.invitations.find((item) => item.tokenHash === tokenHash) || null;
+}
+
+export function findMemoryPendingInvitation(boardId, email) {
+  const normalizedEmail = (email || '').toLowerCase();
+  return (
+    memoryStore.invitations.find(
+      (item) =>
+        String(item.boardId) === String(boardId) &&
+        item.email === normalizedEmail &&
+        item.status === 'pending'
+    ) || null
+  );
+}
+
+export function createMemoryInvitation({
+  boardId,
+  email,
+  role,
+  tokenHash,
+  invitedBy,
+  expiresAt,
+}) {
+  const now = new Date().toISOString();
+  const invitation = {
+    id: `inv_${uuidv4().slice(0, 12)}`,
+    boardId: boardId.toString(),
+    email: email.toLowerCase(),
+    role,
+    tokenHash,
+    invitedBy: invitedBy.toString(),
+    status: 'pending',
+    expiresAt: new Date(expiresAt).toISOString(),
+    acceptedAt: null,
+    acceptedBy: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.invitations.push(invitation);
+  return invitation;
+}
+
+export function deleteMemoryInvitation(id) {
+  const idx = memoryStore.invitations.findIndex((item) => item.id === id);
+  if (idx !== -1) memoryStore.invitations.splice(idx, 1);
+}
+
+export function deleteMemoryInvitationsForBoard(boardId) {
+  memoryStore.invitations = memoryStore.invitations.filter(
+    (item) => String(item.boardId) !== String(boardId)
+  );
 }

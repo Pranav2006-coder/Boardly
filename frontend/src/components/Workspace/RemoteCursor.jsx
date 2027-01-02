@@ -10,9 +10,11 @@ export default function RemoteCursor({
 }) {
   return (
     <div
+      data-remote-cursor={userName}
       style={{
         transform: `translate(${x}px, ${y}px)`,
         transition: 'transform 0.08s ease-out',
+        willChange: 'transform',
       }}
       className="absolute z-40 pointer-events-none flex flex-col items-start gap-1"
     >
